@@ -66,7 +66,55 @@ Rules:
 - When both old and new accounts appear, fill both fields.
 - Missing payment date or sort code must be null.
 - Read forwarded thread text (after -----Original Message-----) for old account details when the top message corrects account info.
+
+Output hygiene (critical):
+- payee_name must be only the beneficiary name — never include "account", IBANs, or account numbers.
+- Account fields must be complete (full IBAN or full hyphenated account), never a bare country prefix like GB29 or GB75.
+- Never append payment dates to account fields (no "by 2026-09-09" or "on 2026-09-16" on an account).
 """
+
+
+ACCOUNT_DATE_TAIL = re.compile(
+    r"\s+(?:by|on)\s+20\d{2}(?:-\d{2}-\d{2})?.*$",
+    re.IGNORECASE,
+)
+IBAN_RE = re.compile(
+    r"\b((?:GB|DE|FR|IE|IT|GR|CH|NO|NL)\d{2}(?:\s*[A-Z0-9]){4,})\b",
+    re.IGNORECASE,
+)
+HYPHEN_ACCOUNT_RE = re.compile(r"\b(\d{4}-\d{3}-\d{4})\b")
+PAYEE_ACCOUNT_SUFFIX = re.compile(
+    r"\s+(?:account|IBAN)\s+[A-Z]{2}\d{2}.*$",
+    re.IGNORECASE,
+)
+ACCOUNT_CHANGE = re.compile(
+    r"(?i)(instead\s+of|previous\s+account|former\s+iban|new\s+iban|new\s+account|"
+    r"superseded\s+by|prior\s+account|replaced\s+by|has\s+been\s+retired|"
+    r"is\s+discontinued|replaces\s+our\s+saved)"
+)
+ACCOUNT_PAIR_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"Old\s+account\s+(?P<old>[\d\-A-Z\s]+?)\s+has\s+been\s+superseded\s+by\s+(?P<new>[\d\-A-Z\s]+?)"
+        r"(?:\s|\.|,)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"Previous\s+IBAN\s+(?P<old>[A-Z0-9\s]+?)\s+is\s+closed\.\s+New\s+IBAN\s+(?P<new>[A-Z0-9\s]+?)(?:\s|\.)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"prior\s+account\s+(?P<old>[A-Z0-9\s]+?)\s+is\s+discontinued\.\s+Use\s+(?P<new>[A-Z0-9\s]+?)(?:\s|\.)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"use\s+(?:account\s+)?(?P<new>[\d\-A-Z\s]+?)\s+instead\s+of\s+(?P<old>[\d\-A-Z\s]+?)(?:\s|\.|,)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"Old\s+account\s+(?P<old>[\d\-A-Z\s]+?)\s+is\s+retired\.\s+New\s+account\s+(?P<new>[\d\-A-Z\s]+?)\s+applies",
+        re.IGNORECASE,
+    ),
+)
 
 
 class RateLimitError(RuntimeError):
@@ -144,12 +192,126 @@ class PaymentRow(BaseModel):
             raise ValueError("sort_code must be NN-NN-NN or null")
         return value
 
+    @field_validator("payee_name")
+    @classmethod
+    def payee_must_not_be_account(cls, value: str) -> str:
+        if IBAN_RE.search(value) or PAYEE_ACCOUNT_SUFFIX.search(value):
+            raise ValueError("payee_name must not contain account numbers or IBANs")
+        return value.strip()
+
+    @field_validator("old_account_code", "new_account_code")
+    @classmethod
+    def account_must_be_complete_or_null(cls, value: str) -> str:
+        if value == NULL:
+            return value
+        if ACCOUNT_DATE_TAIL.search(value):
+            raise ValueError("account fields must not include payment dates")
+        if HYPHEN_ACCOUNT_RE.fullmatch(value):
+            return value
+        if re.fullmatch(r"\d{4}\s+\d{4}", value):
+            return value
+        if IBAN_RE.fullmatch(value):
+            return value
+        if re.fullmatch(r"[A-Z]{2}\d{2}", value, re.IGNORECASE):
+            raise ValueError("account code looks truncated; use full IBAN or account number")
+        if len(value) < 8:
+            raise ValueError("account code looks truncated; use full IBAN or account number")
+        return value
+
     def to_csv_row(self) -> dict[str, str]:
         return self.model_dump()
 
 
 class PaymentExtraction(BaseModel):
     payments: list[PaymentRow] = Field(min_length=1)
+
+
+def scrub_account_code(raw: str) -> str:
+    if raw == NULL:
+        return NULL
+    cleaned = ACCOUNT_DATE_TAIL.sub("", raw)
+    cleaned = re.sub(r"\s+", " ", cleaned.strip())
+    return cleaned or NULL
+
+
+def scrub_payee_name(name: str) -> str:
+    name = PAYEE_ACCOUNT_SUFFIX.sub("", name.strip())
+    match = IBAN_RE.search(name)
+    if match:
+        name = name[: match.start()].strip()
+    name = re.sub(r"\s+", " ", name)
+    return name.strip(" .,")
+
+
+def primary_payment_account(email_body: str) -> str | None:
+    main = email_body.split("-----Original Message-----")[0]
+    m = IBAN_RE.search(main)
+    if m:
+        return scrub_account_code(m.group(1))
+    m = HYPHEN_ACCOUNT_RE.search(main)
+    if m:
+        return m.group(1)
+    return None
+
+
+def account_pair_from_body(email_body: str) -> tuple[str, str] | None:
+    for pattern in ACCOUNT_PAIR_PATTERNS:
+        m = pattern.search(email_body)
+        if not m:
+            continue
+        old_a = scrub_account_code(m.group("old"))
+        new_a = scrub_account_code(m.group("new"))
+        if old_a != NULL and new_a != NULL and len(new_a) >= 12:
+            return old_a, new_a
+    return None
+
+
+def finalize_payment_row(row: dict[str, str], email_body: str) -> dict[str, str]:
+    """Normalize rows to match tool output rules (no API)."""
+    out = dict(row)
+    out["payee_name"] = scrub_payee_name(out["payee_name"])
+    out["old_account_code"] = scrub_account_code(out["old_account_code"])
+    out["new_account_code"] = scrub_account_code(out["new_account_code"])
+
+    pair = account_pair_from_body(email_body)
+    if pair:
+        old_a, new_a = pair
+        out["old_account_code"] = old_a
+        out["new_account_code"] = new_a
+    elif out["new_account_code"] != NULL and (
+        len(out["new_account_code"]) < 12 or not HYPHEN_ACCOUNT_RE.fullmatch(out["new_account_code"])
+    ):
+        pay_acc = primary_payment_account(email_body)
+        if pay_acc and len(pay_acc) >= 12:
+            if out["old_account_code"] != NULL:
+                out["new_account_code"] = pay_acc
+            else:
+                out["old_account_code"] = pay_acc
+                out["new_account_code"] = NULL
+
+    if out["old_account_code"] == NULL and out["new_account_code"] != NULL:
+        if not ACCOUNT_CHANGE.search(email_body):
+            out["old_account_code"] = out["new_account_code"]
+            out["new_account_code"] = NULL
+        else:
+            pair = account_pair_from_body(email_body)
+            if pair:
+                out["old_account_code"], out["new_account_code"] = pair
+
+    if IBAN_RE.fullmatch(out["payee_name"]):
+        main = email_body.split("-----Original Message-----")[0]
+        for verb in (
+            r"pay\s+",
+            r"send\s+(?:GBP|USD|EUR|CHF)\s+[\d,.]+\s+to\s+",
+            r"remit\s+(?:GBP|USD|EUR|CHF)\s+[\d,.]+\s+to\s+",
+            r"settle\s+(?:GBP|USD|EUR|CHF)\s+[\d,.]+\s+with\s+",
+        ):
+            m = re.search(verb + r"(?P<payee>.+?)(?=\s+(?:EUR|USD|GBP|CHF|IBAN|account|on\s|by\s|\.\s))", main, re.I)
+            if m:
+                out["payee_name"] = scrub_payee_name(m.group("payee"))
+                break
+
+    return out
 
 
 def build_user_prompt(email_body: str, email_id: str) -> str:
@@ -160,17 +322,38 @@ def build_user_prompt(email_body: str, email_id: str) -> str:
     )
 
 
-def parse_and_validate(content: str) -> list[dict[str, str]]:
+def parse_and_validate(content: str, email_body: str) -> list[dict[str, str]]:
     text = content.strip()
     fence = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
     if fence:
         text = fence.group(1).strip()
     data = json.loads(text)
-    try:
-        extraction = PaymentExtraction.model_validate(data)
-    except ValidationError as exc:
-        raise ValueError(f"Pydantic validation failed: {exc}") from exc
-    return [row.to_csv_row() for row in extraction.payments]
+    if isinstance(data, dict) and "payments" in data:
+        items = data["payments"]
+    elif isinstance(data, list):
+        items = data
+    else:
+        items = [data]
+
+    rows: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        draft = {field: NULL for field in FIELDNAMES}
+        for field in FIELDNAMES:
+            if field in item and item[field] is not None:
+                s = str(item[field]).strip()
+                draft[field] = NULL if s == "" or s.lower() == "null" else s
+        if draft["amount"]:
+            draft["amount"] = draft["amount"].replace(",", "")
+        finalized = finalize_payment_row(draft, email_body)
+        try:
+            rows.append(PaymentRow.model_validate(finalized).to_csv_row())
+        except ValidationError as exc:
+            raise ValueError(f"Pydantic validation failed: {exc}") from exc
+    if not rows:
+        raise ValueError("No payment rows after validation")
+    return rows
 
 
 def call_openrouter(
@@ -209,7 +392,7 @@ def call_openrouter(
     if not choices:
         raise RuntimeError(f"OpenRouter returned no choices: {result}")
     content = choices[0]["message"]["content"]
-    parsed = parse_and_validate(content)
+    parsed = parse_and_validate(content, email_body)
     if not parsed:
         raise RuntimeError(f"No payment rows parsed for {email_id}: {content[:500]}")
     return parsed
