@@ -25,8 +25,12 @@ INPUT_CSVS = [
     WORKDIR / "Client Payment Emails, Shared Operations Inbox Export (Sep–Nov 2026) 2.csv",
 ]
 OUTPUT_CSV = WORKDIR / "payments.csv"
+CHECKPOINT_FILE = WORKDIR / "payments_checkpoint.json"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+DEFAULT_INTER_EMAIL_DELAY = 4.0
+DEFAULT_RATE_LIMIT_WAIT = 60.0
 
 NULL = "null"
 
@@ -41,6 +45,8 @@ FIELDNAMES = [
     "old_account_code",
     "new_account_code",
 ]
+
+OUTPUT_FIELDNAMES = ["email_id", *FIELDNAMES]
 
 SYSTEM_PROMPT = """You extract payment instructions from client treasury emails.
 
@@ -61,6 +67,10 @@ Rules:
 - Missing payment date or sort code must be null.
 - Read forwarded thread text (after -----Original Message-----) for old account details when the top message corrects account info.
 """
+
+
+class RateLimitError(RuntimeError):
+    """OpenRouter or upstream provider returned HTTP 429."""
 
 
 def load_dotenv() -> None:
@@ -100,25 +110,30 @@ class PaymentRow(BaseModel):
             raise ValueError("amount must be a number with exactly two decimal places")
         return cleaned
 
+    @field_validator(
+        "payment_date",
+        "sort_code",
+        "old_account_code",
+        "new_account_code",
+        mode="before",
+    )
+    @classmethod
+    def coerce_json_nulls(cls, value: object) -> object:
+        if value is None:
+            return NULL
+        if isinstance(value, str):
+            s = value.strip()
+            return NULL if s == "" or s.lower() == "null" else s
+        return value
+
     @field_validator("payment_date")
     @classmethod
-    def validate_payment_date(cls, value: str | None) -> str:
-        if value is None:
-            return NULL
-        s = str(value).strip()
-        if s.lower() == "null" or s == "":
-            return NULL
-        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", s):
+    def validate_payment_date(cls, value: str) -> str:
+        if value == NULL:
+            return value
+        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", value):
             raise ValueError("payment_date must be YYYY-MM-DD or null")
-        return s
-
-    @field_validator("sort_code", "old_account_code", "new_account_code")
-    @classmethod
-    def normalize_nullable_text(cls, value: str | None) -> str:
-        if value is None:
-            return NULL
-        s = str(value).strip()
-        return NULL if s == "" or s.lower() == "null" else s
+        return value
 
     @field_validator("sort_code")
     @classmethod
@@ -186,6 +201,8 @@ def call_openrouter(
             result = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="replace")
+        if exc.code == 429:
+            raise RateLimitError(f"OpenRouter HTTP 429: {err_body}") from exc
         raise RuntimeError(f"OpenRouter HTTP {exc.code}: {err_body}") from exc
 
     choices = result.get("choices") or []
@@ -196,6 +213,25 @@ def call_openrouter(
     if not parsed:
         raise RuntimeError(f"No payment rows parsed for {email_id}: {content[:500]}")
     return parsed
+
+
+def call_openrouter_with_rate_limit_retry(
+    api_key: str,
+    model: str,
+    email_body: str,
+    email_id: str,
+    rate_limit_wait: float,
+) -> list[dict[str, str]]:
+    while True:
+        try:
+            return call_openrouter(api_key, model, email_body, email_id)
+        except RateLimitError:
+            print(
+                f"  rate limited on {email_id}, waiting {int(rate_limit_wait)}s before retry...",
+                file=sys.stderr,
+                flush=True,
+            )
+            time.sleep(rate_limit_wait)
 
 
 def load_emails() -> list[dict[str, str]]:
@@ -214,11 +250,56 @@ def load_emails() -> list[dict[str, str]]:
     return emails
 
 
-def write_payments(rows: list[dict[str, str]]) -> None:
+def load_completed_email_ids() -> set[str]:
+    completed: set[str] = set()
+    if CHECKPOINT_FILE.exists():
+        try:
+            data = json.loads(CHECKPOINT_FILE.read_text(encoding="utf-8"))
+            completed.update(data.get("completed", []))
+        except json.JSONDecodeError:
+            pass
+    if OUTPUT_CSV.exists():
+        with OUTPUT_CSV.open(newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames and "email_id" in reader.fieldnames:
+                for row in reader:
+                    eid = row.get("email_id", "").strip()
+                    if eid:
+                        completed.add(eid)
+    return completed
+
+
+def save_checkpoint(completed: set[str]) -> None:
+    CHECKPOINT_FILE.write_text(
+        json.dumps({"completed": sorted(completed)}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def ensure_output_header() -> None:
+    if OUTPUT_CSV.exists():
+        with OUTPUT_CSV.open(newline="", encoding="utf-8") as f:
+            first = f.readline()
+        if first.strip():
+            return
     with OUTPUT_CSV.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
+        csv.DictWriter(f, fieldnames=OUTPUT_FIELDNAMES).writeheader()
+
+
+def append_payments(email_id: str, rows: list[dict[str, str]]) -> None:
+    ensure_output_header()
+    with OUTPUT_CSV.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=OUTPUT_FIELDNAMES)
+        for row in rows:
+            writer.writerow({"email_id": email_id, **row})
+
+
+def write_payments_test(email_id: str, rows: list[dict[str, str]]) -> None:
+    with OUTPUT_CSV.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=OUTPUT_FIELDNAMES)
         writer.writeheader()
-        writer.writerows(rows)
+        for row in rows:
+            writer.writerow({"email_id": email_id, **row})
 
 
 def main() -> None:
@@ -231,13 +312,24 @@ def main() -> None:
     parser.add_argument(
         "--write",
         action="store_true",
-        help="With --test, also write this one row set to payments.csv",
+        help="With --test, overwrite payments.csv with this one email",
     )
     parser.add_argument(
         "--delay",
         type=float,
-        default=3.2,
-        help="Seconds between API calls in batch mode (free tier rate limits)",
+        default=DEFAULT_INTER_EMAIL_DELAY,
+        help=f"Seconds to wait between emails (default: {DEFAULT_INTER_EMAIL_DELAY})",
+    )
+    parser.add_argument(
+        "--rate-limit-wait",
+        type=float,
+        default=DEFAULT_RATE_LIMIT_WAIT,
+        help=f"Seconds to wait before retrying after HTTP 429 (default: {DEFAULT_RATE_LIMIT_WAIT})",
+    )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Clear checkpoint and payments.csv before a full run",
     )
     args = parser.parse_args()
 
@@ -249,29 +341,65 @@ def main() -> None:
         match = next((e for e in emails if e["email_id"] == args.test), None)
         if not match:
             sys.exit(f"Unknown email_id: {args.test}")
-        rows = call_openrouter(api_key, model, match["email_body"], match["email_id"])
+        rows = call_openrouter_with_rate_limit_retry(
+            api_key, model, match["email_body"], match["email_id"], args.rate_limit_wait
+        )
         print(json.dumps(rows, indent=2))
         if args.write:
-            write_payments(rows)
+            write_payments_test(match["email_id"], rows)
             print(f"Wrote {len(rows)} row(s) to {OUTPUT_CSV.name}", file=sys.stderr)
         return
 
-    payments: list[dict[str, str]] = []
+    if args.reset:
+        if OUTPUT_CSV.exists():
+            OUTPUT_CSV.unlink()
+        if CHECKPOINT_FILE.exists():
+            CHECKPOINT_FILE.unlink()
+
+    if OUTPUT_CSV.exists() and not CHECKPOINT_FILE.exists():
+        with OUTPUT_CSV.open(newline="", encoding="utf-8") as f:
+            headers = next(csv.reader(f), [])
+        if "email_id" not in headers:
+            sys.exit(
+                "payments.csv has no email_id column (old format). "
+                "Run with --reset once to rebuild with resume support."
+            )
+
+    completed = load_completed_email_ids()
     failures: list[str] = []
-    for i, email in enumerate(emails, 1):
+    total_payments = 0
+
+    pending = [e for e in emails if e["email_id"] not in completed]
+    if completed:
+        print(
+            f"Resuming: {len(completed)} email(s) already done, {len(pending)} remaining.",
+            file=sys.stderr,
+        )
+
+    for i, email in enumerate(pending, 1):
         eid = email["email_id"]
-        print(f"[{i}/{len(emails)}] {eid}...", file=sys.stderr, flush=True)
+        print(
+            f"[{i}/{len(pending)}] {eid} (overall {len(completed) + i}/{len(emails)})...",
+            file=sys.stderr,
+            flush=True,
+        )
         try:
-            payments.extend(call_openrouter(api_key, model, email["email_body"], eid))
+            rows = call_openrouter_with_rate_limit_retry(
+                api_key, model, email["email_body"], eid, args.rate_limit_wait
+            )
+            append_payments(eid, rows)
+            completed.add(eid)
+            save_checkpoint(completed)
+            total_payments += len(rows)
         except Exception as exc:  # noqa: BLE001 — log and continue batch
             failures.append(f"{eid}: {exc}")
             print(f"  failed: {exc}", file=sys.stderr)
-        if i < len(emails):
+
+        if i < len(pending):
             time.sleep(args.delay)
 
-    write_payments(payments)
-    print(f"Processed {len(emails)} unique emails using model from OPENROUTER_MODEL.")
-    print(f"Wrote {len(payments)} payment rows to {OUTPUT_CSV.name}.")
+    print(f"Finished batch. {len(completed)}/{len(emails)} emails in checkpoint.")
+    print(f"Appended {total_payments} payment row(s) this run to {OUTPUT_CSV.name}.")
     if failures:
         print(f"Failures ({len(failures)}):")
         for msg in failures[:25]:

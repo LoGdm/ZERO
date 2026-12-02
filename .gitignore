@@ -152,6 +152,7 @@ activemq-data/
 # Environments
 .env
 .envrc
+payments_checkpoint.json
 .venv
 env/
 venv/
