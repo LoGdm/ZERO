@@ -1,16 +1,16 @@
 email_id,payee_name,amount,currency,payment_date,sort_code,old_account_code,new_account_code,hold,hold_reason
-EM-00001,Briarwood Payroll,184250.00,GBP,2026-09-04,null,GB29 NWBK 6016 1331 9268 19,null,no,null
+EM-00001,Briarwood Payroll,184250.00,GBP,2026-09-04,null,GB29 NWBK 6016 1331 9268 19,null,yes,account shared with another payee
 EM-00002,Cascadia Fuel Systems,212345.78,USD,2026-09-04,null,3301-556-0098,null,no,null
-EM-00003,Caldwell & Pryce LLP,920000.00,USD,2026-09-10,null,7719-003-2210,null,no,null
+EM-00003,Caldwell & Pryce LLP,920000.00,USD,2026-09-10,null,7719-003-2210,null,yes,account shared with another payee
 EM-00004,Weissbach Verpackung GmbH,42750.00,EUR,2026-09-03,null,DE89 3704 0044 0532 0130 00,null,no,null
 EM-00005,Calder Dyes Ltd,28640.50,GBP,2026-09-07,null,GB82 WEST 1234 5698 7654 32,null,no,null
-EM-00006,Ardross Transport Ltd,18200.00,GBP,2026-09-04,null,GB29 NWBK 6016 1331 9268 19,null,no,null
-EM-00007,Keystone Bearings Inc,76350.00,USD,2026-09-08,null,4012-887-9931,null,no,null
+EM-00006,Ardross Transport Ltd,18200.00,GBP,2026-09-04,null,GB29 NWBK 6016 1331 9268 19,null,yes,account shared with another payee
+EM-00007,Keystone Bearings Inc,76350.00,USD,2026-09-08,null,4012-887-9931,null,yes,account shared with another payee
 EM-00008,Lynton Paper Mills,24180.40,GBP,2026-09-04,20-45-11,7731 2208,null,no,null
 EM-00009,Aster Sterilisation Services,39480.00,EUR,2026-09-09,null,IE29 AIBK 9311 5212 3456 78,null,no,null
 EM-00010,Nordsjo Bunker AS,318400.00,USD,2026-09-09,null,NO93 8601 1117 947,null,no,null
 EM-00011,Kelliher Payroll,1284900.00,USD,2026-09-15,null,8820-114-7765,null,no,null
-EM-00012,Crescent Linen Services,54780.00,USD,2026-09-08,null,1120-443-8876,6655-220-1193,yes,new_account_code does not match account number on file
+EM-00012,Crescent Linen Services,54780.00,USD,2026-09-08,null,1120-443-8876,6655-220-1193,yes,bank details changed in email; account shared with another payee; new_account_code does not match account number on file
 EM-00013,Fornaci Rizzoli Srl,31900.00,EUR,2026-09-07,null,IT60 X054 2811 1010 0000 0123 456,null,no,null
 EM-00014,Summit Avionics LLC,165275.00,USD,2026-09-10,null,5940-221-8806,null,no,null
 EM-00015,Meridian Build Services,64900.00,USD,null,null,5540-118-9023,null,yes,payment_date is missing
@@ -19,12 +19,12 @@ EM-00017,Halden Turbine Services,138600.00,USD,2026-09-11,null,7104-668-2209,nul
 EM-00018,Beckett Engineering Ltd,72500.00,GBP,2026-09-09,null,GB47 BARC 2004 1855 7712 09,null,no,null
 EM-00019,Independent Authority for Public Revenue,58410.00,EUR,2026-09-10,null,GR16 0110 1250 0000 0001 2300 695,null,no,null
 EM-00020,Meridian Cloud Hosting,43275.00,USD,2026-09-10,null,4481-002-7619,null,no,null
-EM-00021,Caleb Ruthven Consulting,14500.00,USD,2026-09-10,null,4012-887-9931,null,no,null
+EM-00021,Caleb Ruthven Consulting,14500.00,USD,2026-09-10,null,4012-887-9931,null,yes,account shared with another payee
 EM-00021,Dataform Labs,6275.50,USD,null,null,4012-887-9944,null,yes,payment_date is missing
 EM-00022,Cartonnerie Beaulieu,48560.00,EUR,2026-09-11,null,FR76 3000 6000 0112 3456 7890 189,null,no,null
 EM-00023,Hawthorn Aggregates,112850.00,GBP,2026-09-11,null,GB11 LOYD 3096 1700 7099 43,null,no,null
-EM-00024,Alder Fixtures Inc,68340.00,USD,2026-09-10,null,9088-441-2206,9088-441-2260,yes,new_account_code does not match account number on file
-EM-00025,Willamette Hop Farms,37480.00,USD,2026-09-10,null,1120-443-8876,6655-220-1193,yes,new_account_code does not match account number on file
+EM-00024,Alder Fixtures Inc,68340.00,USD,2026-09-10,null,9088-441-2206,9088-441-2260,yes,bank details changed in email; new_account_code does not match account number on file
+EM-00025,Willamette Hop Farms,37480.00,USD,2026-09-10,null,1120-443-8876,6655-220-1193,yes,bank details changed in email; account shared with another payee; new_account_code does not match account number on file
 EM-00026,Zeller Salary Clearing,486200.00,CHF,2026-09-25,null,CH93 0076 2011 6238 5295 7,null,no,null
 EM-00027,Fenwick Rotor Services,94750.00,GBP,2026-09-14,null,GB33 BUKB 2020 1555 5555 55,null,no,null
 EM-00028,Orchard Medical Leasing,28750.00,USD,2026-09-11,null,6402-771-3301,null,no,null
@@ -35,7 +35,7 @@ EM-00032,Strata Tyres Inc,62300.00,USD,2026-09-15,null,3350-711-8402,null,no,nul
 EM-00033,Parkside Property Holdings,38400.00,USD,2026-09-14,null,5008-220-1190,null,no,null
 EM-00034,Rheinwald Agrar GmbH,95300.00,EUR,2026-09-16,null,DE62 1002 0500 0009 3140 07,null,no,null
 EM-00035,Whitby Utilities,19580.00,GBP,2026-09-16,null,GB68 MIDL 4005 1550 1234 56,null,no,null
-EM-00036,Moorland Cartons,32640.00,GBP,2026-09-17,null,GB91 BARC 2004 1855 7712 08,GB91 BARC 2004 1855 7712 18,yes,new_account_code does not match account number on file
+EM-00036,Moorland Cartons,32640.00,GBP,2026-09-17,null,GB91 BARC 2004 1855 7712 08,GB91 BARC 2004 1855 7712 18,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00037,Broadview Steel Supply,88900.00,USD,2026-09-17,null,4012-887-7770,null,no,null
 EM-00038,Cavendish Bindery,15320.00,GBP,2026-09-16,20-45-11,7708 1192,null,no,null
 EM-00039,Shannon Clinical Packaging,28475.00,EUR,2026-09-18,null,IE64 BOFI 9000 1712 3456 78,null,no,null
@@ -47,7 +47,7 @@ EM-00044,Altair Composites,216450.00,USD,2026-09-21,null,5940-221-7708,null,no,n
 EM-00045,Apex Lift Maintenance,21980.00,USD,2026-09-18,null,5540-118-7721,null,no,null
 EM-00046,Norlake Cold Storage,47250.00,USD,2026-09-18,null,5521-009-1184,null,no,null
 EM-00047,Meridian Inspection Group,102600.00,USD,2026-09-22,null,7104-668-1182,null,no,null
-EM-00048,Vantage Alloy Traders,94350.00,GBP,2026-09-18,null,GB75 LOYD 3096 1700 7099 41,GB75 LOYD 3096 1700 7099 57,yes,new_account_code does not match account number on file
+EM-00048,Vantage Alloy Traders,94350.00,GBP,2026-09-18,null,GB75 LOYD 3096 1700 7099 41,GB75 LOYD 3096 1700 7099 57,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00049,Pelagos Olive Cooperative,86320.00,EUR,2026-09-21,null,GR21 0140 1250 0000 0001 2300 711,null,no,null
 EM-00050,Elara Systems Consulting,56800.00,USD,2026-09-21,null,4481-002-9910,null,no,null
 EM-00051,Atlas Data Services,42750.00,USD,2026-09-23,null,4012-887-4456,null,no,null
@@ -87,7 +87,7 @@ EM-00084,Eastpoint Distribution,118900.00,USD,2026-09-30,null,9088-441-6618,null
 EM-00085,Federal Excise Collections,102400.00,USD,2026-09-30,null,6655-220-9941,null,no,null
 EM-00086,Alpen Calibration AG,32900.00,CHF,2026-10-01,null,CH48 0076 2011 6238 5295 4,null,no,null
 EM-00087,Moorland Risk Underwriters,78400.00,GBP,2026-10-01,null,GB33 BUKB 2020 1555 5555 97,null,no,null
-EM-00088,Crescent Lab Supply,36180.00,USD,2026-10-01,null,6402-771-5509,6402-771-5519,yes,new_account_code does not match account number on file
+EM-00088,Crescent Lab Supply,36180.00,USD,2026-10-01,null,6402-771-5509,6402-771-5519,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00089,Corvinus Lohnkonto,564200.00,EUR,2026-09-30,null,DE27 5001 0517 5407 3249 60,null,no,null
 EM-00090,Portuaire Calais SAS,96750.00,EUR,2026-10-02,null,FR33 3000 2005 0000 0015 7845 Z58,null,no,null
 EM-00091,Marlow Finishes,12875.00,GBP,2026-10-02,null,GB56 HBUK 4012 7612 3456 41,null,no,null
@@ -131,7 +131,7 @@ EM-00128,Lynton Paper Mills,36750.00,GBP,2026-10-14,20-45-11,7731 2208,null,no,n
 EM-00129,Emerald Healthcare Freight,21940.00,EUR,2026-10-14,null,IE64 BOFI 9000 1712 3456 04,null,no,null
 EM-00130,Nordsjo Bunker AS,297600.00,USD,2026-10-15,null,NO93 8601 1117 947,null,no,null
 EM-00131,Caldera Pharma Packaging,98500.00,USD,2026-10-15,null,8820-114-5536,null,no,null
-EM-00132,Crescent Linen Services,59120.00,USD,2026-10-14,null,6655-220-1193,null,yes,old_account_code does not match account number on file
+EM-00132,Crescent Linen Services,59120.00,USD,2026-10-14,null,6655-220-1193,null,yes,account shared with another payee; old_account_code does not match account number on file
 EM-00133,Adriatica Smalti Srl,62750.00,EUR,2026-10-15,null,IT43 M030 6909 6061 0000 0012 381,null,no,null
 EM-00134,Northpoint Payroll,1438200.00,USD,2026-10-15,null,5940-221-1166,null,no,null
 EM-00135,Sentinel Property Security,38240.00,USD,2026-10-15,null,5540-118-6621,null,no,null
@@ -139,7 +139,7 @@ EM-00136,Harbor Grain Co,91360.00,USD,2026-10-15,null,5521-009-3318,null,no,null
 EM-00137,West Mesa Drilling,257400.00,USD,2026-10-16,null,7104-668-6649,null,no,null
 EM-00138,Pennine Haulage,38950.00,GBP,2026-10-16,null,GB75 LOYD 3096 1700 7099 94,null,no,null
 EM-00139,Thessaly Cartons SA,54480.00,EUR,2026-10-16,null,GR21 0140 1250 0000 0001 2300 756,null,no,null
-EM-00140,Verity Localisation,14780.00,USD,2026-10-16,null,4481-002-8890 is,4481-002-8896,yes,new_account_code does not match account number on file
+EM-00140,Verity Localisation,14780.00,USD,2026-10-16,null,4481-002-8890 is,4481-002-8896,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00141,Summit Compute,53240.00,USD,2026-10-16,null,4012-887-8825,null,no,null
 EM-00142,Direction Generale des Finances Publiques,88410.00,EUR,2026-10-19,null,FR14 3000 6000 0112 3456 7890 287,null,no,null
 EM-00143,Ainsley Electrical,78360.00,GBP,2026-10-16,null,GB11 LOYD 3096 1700 7099 13,null,no,null
@@ -150,9 +150,9 @@ EM-00147,Northmoor Security,18350.00,GBP,2026-10-19,null,GB33 BUKB 2020 1555 555
 EM-00148,Meridian Care Staffing,76200.00,USD,2026-10-19,null,6402-771-6631,null,no,null
 EM-00149,Falken Reifenhandel GmbH,76280.00,EUR,2026-10-20,null,DE27 5001 0517 5407 3249 85,null,no,null
 EM-00150,Cabinet Morel Maritime,32900.00,EUR,2026-10-19,null,FR33 3000 2005 0000 0015 7845 Z83,null,no,null
-EM-00151,Briarwood Payroll,187600.00,GBP,2026-10-16,null,GB29 NWBK 6016 1331 9268 19,null,no,null
+EM-00151,Briarwood Payroll,187600.00,GBP,2026-10-16,null,GB29 NWBK 6016 1331 9268 19,null,yes,account shared with another payee
 EM-00152,Grove Warehouse Services,28740.00,USD,2026-10-20,null,3350-711-9940,null,no,null
-EM-00153,Caldwell & Pryce LLP distribution,934000.00,USD,2026-10-20,null,7719-003-2210,null,yes,payee not found on file
+EM-00153,Caldwell & Pryce LLP distribution,934000.00,USD,2026-10-20,null,7719-003-2210,null,yes,account shared with another payee; payee not found on file
 EM-00154,Weissbach Verpackung GmbH,45900.00,EUR,2026-10-20,null,DE89 3704 0044 0532 0130 00,null,no,null
 EM-00155,Redbrook Machinery,34850.00,GBP,2026-10-20,null,GB68 MIDL 4005 1550 1234 16,null,no,null
 EM-00156,Selby Hygiene Ltd,22680.00,GBP,2026-10-20,null,GB91 BARC 2004 1855 7712 36,null,yes,old_account_code does not match account number on file
@@ -174,7 +174,7 @@ EM-00171,Clarity Annotation LLC,36750.00,USD,2026-10-23,null,4012-887-9938,null,
 EM-00172,Cartonnerie Beaulieu,59320.00,EUR,2026-10-23,null,FR76 3000 6000 0112 3456 7890 189,null,no,null
 EM-00173,Westbridge Payroll,624800.00,GBP,2026-10-23,null,GB11 LOYD 3096 1700 7099 02,null,no,null
 EM-00174,Atlas Display Works,72940.00,USD,2026-10-23,null,9088-441-8834,null,no,null
-EM-00175,Willamette Hop Farms,41260.00,USD,2026-10-26,null,6655-220-1193,null,yes,old_account_code does not match account number on file
+EM-00175,Willamette Hop Farms,41260.00,USD,2026-10-26,null,6655-220-1193,null,yes,account shared with another payee; old_account_code does not match account number on file
 EM-00176,Alpen Calibration AG,36850.00,CHF,2026-10-26,null,CH48 0076 2011 6238 5295 4,null,no,null
 EM-00177,Skye Blade Testing,57800.00,GBP,2026-10-26,null,GB33 BUKB 2020 1555 5555 23,null,no,null
 EM-00178,Cedar Medical Interiors,31980.00,USD,2026-10-26,null,6402-771-7748,null,no,null
@@ -185,13 +185,13 @@ EM-00182,Meridian Fleet Leasing,81600.00,USD,2026-10-27,null,3350-711-1144,null,
 EM-00183,Archive House Services,18460.00,USD,2026-10-27,null,5008-220-6675,null,no,null
 EM-00184,Rheinwald Agrar GmbH,107250.00,EUR,2026-10-28,null,DE62 1002 0500 0009 3140 07,null,no,null
 EM-00185,Calder Dyes Ltd,38420.00,GBP,2026-10-28,null,GB82 WEST 1234 5698 7654 32,null,no,null
-EM-00186,Ardross Transport Ltd,19740.00,GBP,2026-10-28,null,GB29 NWBK 6016 1331 9268 19,null,no,null
+EM-00186,Ardross Transport Ltd,19740.00,GBP,2026-10-28,null,GB29 NWBK 6016 1331 9268 19,null,yes,account shared with another payee
 EM-00187,Pinecrest Automation,226000.00,USD,2026-10-29,null,4012-887-8846,null,no,null
 EM-00188,Cavendish Bindery,18760.00,GBP,2026-10-28,20-45-11,7708 1192,null,no,null
 EM-00189,Celtic Device Testing,47580.00,EUR,2026-10-29,null,IE64 BOFI 9000 1712 3456 28,null,no,null
 EM-00190,Nordsjo Bunker AS,326850.00,USD,2026-10-30,null,NO93 8601 1117 947,null,no,null
 EM-00191,Axis Lab Calibration,39750.00,USD,2026-10-29,null,8820-114-7789,null,no,null
-EM-00192,Greenwood Landscape Co,28460.00,USD,2026-10-29,null,5051-808-9940,5051-808-9945,yes,new_account_code does not match account number on file
+EM-00192,Greenwood Landscape Co,28460.00,USD,2026-10-29,null,5051-808-9940,5051-808-9945,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00193,Energia Padana SpA,84260.00,EUR,2026-10-30,null,IT43 M030 6909 6061 0000 0012 394,null,no,null
 EM-00194,Aeroform Tooling Inc,138400.00,USD,2026-10-30,null,5940-221-8845,null,no,null
 EM-00195,Evergreen Commercial Insurance,98500.00,USD,2026-10-30,null,5540-118-7754,null,no,null
@@ -203,7 +203,7 @@ EM-00200,Meridian Cloud Hosting,45810.00,USD,2026-10-30,null,4481-002-7619,null,
 EM-00201,Marketfield Research,17250.00,USD,2026-10-30,null,4012-887-7708,null,no,null
 EM-00202,Machines Loire SAS,36780.00,EUR,2026-10-30,null,FR14 3000 6000 0112 3456 7890 295,null,no,null
 EM-00203,Hensley Civil Works,168400.00,GBP,2026-11-02,null,GB11 LOYD 3096 1700 7099 76,null,no,null
-EM-00204,Beacon Retail Lighting,58320.00,USD,2026-10-30,null,9088-441-9971,9088-441-9976,yes,new_account_code does not match account number on file
+EM-00204,Beacon Retail Lighting,58320.00,USD,2026-10-30,null,9088-441-9971,9088-441-9976,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00205,Yarrowfield Payroll,328600.00,USD,2026-10-30,null,6655-220-1172,null,no,null
 EM-00206,Rigi Electronics AG,108900.00,CHF,2026-11-02,null,CH48 0076 2011 6238 5295 9,null,no,null
 EM-00207,Alderwick Payroll,287400.00,GBP,2026-10-30,null,GB33 BUKB 2020 1555 5555 06,null,no,null
@@ -255,7 +255,7 @@ EM-00252,Garden Table Catering,39280.00,USD,2026-11-12,null,5051-808-2254,null,y
 EM-00253,Bellini Forni Srl,69350.00,EUR,2026-11-12,null,IT43 M030 6909 6061 0000 0012 345,null,no,null
 EM-00254,Altair Composites,205600.00,USD,2026-11-12,null,5940-221-7708,null,no,null
 EM-00255,City Energy Services,42810.00,USD,2026-11-12,null,5540-118-9972,null,no,null
-EM-00256,Harbor Grain Co,98420.00,USD,2026-11-12,null,5521-009-3318,5521-009-3398,yes,new_account_code does not match account number on file
+EM-00256,Harbor Grain Co,98420.00,USD,2026-11-12,null,5521-009-3318,5521-009-3398,yes,bank details changed in email; new_account_code does not match account number on file
 EM-00257,Halden Turbine Services,151800.00,USD,2026-11-13,null,7104-668-2209,null,no,null
 EM-00258,Tyne Industrial Supply,28640.00,GBP,2026-11-13,null,GB75 LOYD 3096 1700 7099 37,null,no,null
 EM-00259,Thessaly Cartons SA,59670.00,EUR,2026-11-13,null,GR21 0140 1250 0000 0001 2300 756,null,no,null
@@ -272,10 +272,10 @@ EM-00269,Werkform Technik GmbH,123800.00,EUR,2026-11-17,null,DE44 5001 0517 5407
 EM-00270,Armateurs Calvi SAS,113400.00,EUR,2026-11-17,null,FR33 3000 2005 0000 0015 7845 Z25,null,no,null
 EM-00271,North Vale Timber,48250.00,GBP,2026-11-18,null,GB56 HBUK 4012 7612 3456 78,null,no,null
 EM-00272,Strata Tyres Inc,68800.00,USD,2026-11-18,null,3350-711-8402,null,no,null
-EM-00273,Caldwell & Pryce LLP distribution,946000.00,USD,2026-11-18,null,7719-003-2210,null,yes,payee not found on file
+EM-00273,Caldwell & Pryce LLP distribution,946000.00,USD,2026-11-18,null,7719-003-2210,null,yes,account shared with another payee; payee not found on file
 EM-00274,Weissbach Verpackung GmbH,51380.00,EUR,2026-11-18,null,DE89 3704 0044 0532 0130 00,null,no,null
 EM-00275,Eastmere Payroll Clearing,224600.00,GBP,2026-11-20,null,GB68 MIDL 4005 1550 1234 71,null,no,null
-EM-00276,Ardross Transport Ltd,21680.00,GBP,2026-11-18,null,GB29 NWBK 6016 1331 9268 19,GB29 NWBK 6016 1331 9268 27,yes,new_account_code does not match account number on file
+EM-00276,Ardross Transport Ltd,21680.00,GBP,2026-11-18,null,GB29 NWBK 6016 1331 9268 19,GB29 NWBK 6016 1331 9268 27,yes,bank details changed in email; account shared with another payee; new_account_code does not match account number on file
 EM-00277,Anchor Fasteners Inc,51760.00,USD,2026-11-19,null,4012-887-6628,null,no,null
 EM-00278,Northbank Inks,32840.00,GBP,2026-11-19,20-45-11,7755 3410,null,no,null
 EM-00279,Celtic Device Testing,41950.00,EUR,2026-11-19,null,IE64 BOFI 9000 1712 3456 28,null,no,null
@@ -290,26 +290,26 @@ EM-00287,Meridian Inspection Group,114850.00,USD,2026-11-20,null,7104-668-1182,n
 EM-00288,Harland Steel Traders,142600.00,GBP,2026-11-20,null,GB75 LOYD 3096 1700 7099 26,null,yes,old_account_code does not match account number on file
 EM-00289,Stavros Payroll,318200.00,EUR,2026-11-20,null,GR21 0140 1250 0000 0001 2300 742,null,no,null
 EM-00290,Sentinel Audit Partners,33280.00,USD,2026-11-20,null,4481-002-6690,null,no,null
-EM-00291,Caleb Ruthven Consulting,15800.00,USD,2026-11-20,null,4012-887-9931,null,no,null
+EM-00291,Caleb Ruthven Consulting,15800.00,USD,2026-11-20,null,4012-887-9931,null,yes,account shared with another payee
 EM-00291,Dataform Labs,7420.00,USD,null,null,4012-887-9944,null,yes,payment_date is missing
 EM-00292,Polymere Centre SAS,75280.00,EUR,2026-11-20,null,FR14 3000 6000 0112 3456 7890 269,null,no,null
 EM-00293,Westbridge Payroll,638200.00,GBP,2026-11-20,null,GB11 LOYD 3096 1700 7099 02,null,no,null
 EM-00294,Alder Fixtures Inc,75460.00,USD,2026-11-23,null,9088-441-2260,null,yes,old_account_code does not match account number on file
-EM-00295,Willamette Hop Farms,46820.00,USD,2026-11-20,null,6655-220-1193,null,yes,old_account_code does not match account number on file
+EM-00295,Willamette Hop Farms,46820.00,USD,2026-11-20,null,6655-220-1193,null,yes,account shared with another payee; old_account_code does not match account number on file
 EM-00296,Basel Instrument Cases,29750.00,CHF,2026-11-23,null,CH48 0076 2011 6238 5295 8,null,no,null
 EM-00297,Fenwick Rotor Services,106400.00,GBP,2026-11-24,null,GB33 BUKB 2020 1555 5555 55,null,no,null
 EM-00298,Crescent Lab Supply,41280.00,USD,2026-11-24,null,6402-771-5519,null,yes,old_account_code does not match account number on file
 EM-00299,Meissner Automation GmbH,77480.00,EUR,2026-11-24,null,DE27 5001 0517 5407 3249 73,null,no,null
-EM-00300,Briarwood Payroll,191400.00,GBP,2026-11-20,null,GB29 NWBK 6016 1331 9268 19,GB29 NWBK 6016 1331 9268 73,yes,new_account_code does not match account number on file
-EM-00087,Moorland Risk Underwriters,78400.00,GBP,2026-10-01,null,null,GB33 BUKB 2020 1555 5555 97,no,null
-EM-00104,Titan Alloy Works,176900.00,USD,2026-10-06,null,5940-221-9902,5940-221-9942,yes,new_account_code does not match account number on file
-EM-00105,Springhill Grounds,27640.00,USD,2026-10-07,null,SG-1001,5540-118-4437,no,null
+EM-00300,Briarwood Payroll,191400.00,GBP,2026-11-20,null,GB29 NWBK 6016 1331 9268 19,GB29 NWBK 6016 1331 9268 73,yes,bank details changed in email; account shared with another payee; new_account_code does not match account number on file
+EM-00087,Moorland Risk Underwriters,78400.00,GBP,2026-10-01,null,null,GB33 BUKB 2020 1555 5555 97,yes,bank details changed in email
+EM-00104,Titan Alloy Works,176900.00,USD,2026-10-06,null,5940-221-9902,5940-221-9942,yes,bank details changed in email; new_account_code does not match account number on file
+EM-00105,Springhill Grounds,27640.00,USD,2026-10-07,null,SG-1001,5540-118-4437,yes,bank details changed in email
 EM-00106,Sealright Packaging,36850.00,USD,2026-10-06,null,5521-009-6632,null,no,null
 EM-00107,Greenfield Survey Group,41320.00,USD,2026-10-07,null,7104-668-5538,null,no,null
 EM-00109,Stavros Payroll,312500.00,EUR,2026-10-02,null,null,null,yes,account number is missing
 EM-00110,Bluewater Dev Tools,19680.00,USD,2026-10-08,null,4481-002-8821,null,no,null
 EM-00111,Underwood Payroll,426900.00,USD,2026-10-01,null,4012-887-1180,null,no,null
-EM-00112,Polymere Centre SAS,71340.00,EUR,2026-10-08,null,null,FR14 3000 6000 0112 3456 7890 269,no,null
+EM-00112,Polymere Centre SAS,71340.00,EUR,2026-10-08,null,null,FR14 3000 6000 0112 3456 7890 269,yes,bank details changed in email
 EM-00113,Ironbridge Scaffolding,52800.00,GBP,2026-10-08,null,GB11 LOYD 3096 1700 7099 88,null,no,null
 EM-00114,Xenia Property Clearing,284600.00,USD,2026-10-05,null,9088-441-1180,null,no,null
 EM-00115,Riverbend Canning,63250.00,USD,2026-10-09,null,6655-220-8847,null,no,null

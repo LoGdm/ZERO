@@ -21,7 +21,10 @@ from pydantic import BaseModel, ValidationError, field_validator, model_validato
 WORKDIR = Path(__file__).resolve().parent
 ENV_FILE = WORKDIR / ".env"
 PAYMENTS_CSV = WORKDIR / "payments.csv"
-ACCOUNTS_XLSX = WORKDIR.parent / "Client Settlement Accounts on File.xlsx"
+ACCOUNTS_XLSX_CANDIDATES = (
+    WORKDIR / "Files" / "Client Settlement Accounts on File.xlsx",
+    WORKDIR.parent / "Client Settlement Accounts on File.xlsx",
+)
 CHECKPOINT_FILE = WORKDIR / "hold_checkpoint.json"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -55,9 +58,11 @@ Which payment account to compare:
 - Otherwise use old_account_code.
 
 Hold rules (hold="yes" if ANY apply; hold="no" only if NONE apply):
-1. hold="no" when the chosen payment account matches account_number_on_file_normalized AND currency matches AND nothing required is missing.
+1. hold="no" when the chosen payment account matches account_number_on_file_normalized AND currency matches AND nothing required is missing AND none of the hold rules below apply.
 2. hold="yes" when any field that can be compared is inconsistent (account mismatch, currency mismatch, wrong payee linkage).
 3. hold="yes" when any required information is missing (payee not on file, missing account, missing currency, missing amount, missing payment_date, or on-file record missing account/currency/last_verified/call_back_contact).
+4. hold="yes" with reason "account shared with another payee" when the payment uses a normalized account that appears under more than one Payee Name on file (account_shared_with_other_payees is true).
+5. hold="yes" with reason "bank details changed in email" whenever new_account_code is not null.
 
 Return ONLY valid JSON (no markdown) with exactly these keys:
 - hold: "yes" or "no"
@@ -131,7 +136,20 @@ class HoldDecision(BaseModel):
         return self
 
 
-def load_accounts_on_file(path: Path) -> dict[str, dict[str, str]]:
+def resolve_accounts_xlsx() -> Path:
+    for path in ACCOUNTS_XLSX_CANDIDATES:
+        if path.exists():
+            return path
+    tried = ", ".join(str(p) for p in ACCOUNTS_XLSX_CANDIDATES)
+    sys.exit(f"Missing settlement accounts file. Tried: {tried}")
+
+
+def load_accounts_on_file(path: Path) -> tuple[dict[str, dict[str, str]], set[str]]:
+    """Return (by_payee, shared_normalized_accounts).
+
+    shared_normalized_accounts are account_number_on_file_normalized values that
+    appear under more than one distinct Payee Name.
+    """
     if not path.exists():
         sys.exit(f"Missing settlement accounts file: {path}")
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
@@ -139,26 +157,31 @@ def load_accounts_on_file(path: Path) -> dict[str, dict[str, str]]:
     rows = ws.iter_rows(values_only=True)
     headers = [str(h).strip() if h is not None else "" for h in next(rows)]
     by_payee: dict[str, dict[str, str]] = {}
+    payees_by_account: dict[str, set[str]] = {}
     for raw in rows:
         rec = {headers[i]: raw[i] for i in range(len(headers))}
         payee = str(rec.get("Payee Name") or "").strip()
         if not payee:
             continue
         account_raw = rec.get("Account Number On File")
+        account_norm = normalize_alnum(account_raw)
         by_payee[payee.upper()] = {
             "client_id": str(rec.get("Client ID") or "").strip(),
             "client_name": str(rec.get("Client Name") or "").strip(),
             "payee_name": payee,
             "account_number_on_file": "" if account_raw is None else str(account_raw).strip(),
-            "account_number_on_file_normalized": normalize_alnum(account_raw),
+            "account_number_on_file_normalized": account_norm,
             "account_currency": str(rec.get("Account Currency") or "").strip(),
             "last_verified_on": ""
             if rec.get("Last Verified On") is None
             else str(rec.get("Last Verified On")).strip(),
             "call_back_contact": str(rec.get("Call-back Contact") or "").strip(),
         }
+        if account_norm:
+            payees_by_account.setdefault(account_norm, set()).add(payee.upper())
     wb.close()
-    return by_payee
+    shared = {acct for acct, payees in payees_by_account.items() if len(payees) > 1}
+    return by_payee, shared
 
 
 def chosen_payment_account(row: dict[str, str]) -> str:
@@ -169,9 +192,16 @@ def chosen_payment_account(row: dict[str, str]) -> str:
     return NULL
 
 
-def deterministic_hold(row: dict[str, str], on_file: dict[str, str] | None) -> HoldDecision:
+def deterministic_hold(
+    row: dict[str, str],
+    on_file: dict[str, str] | None,
+    shared_accounts: set[str],
+) -> HoldDecision:
     """Local fallback mirroring the OpenRouter rules."""
     reasons: list[str] = []
+
+    if not is_null(row.get("new_account_code")):
+        reasons.append("bank details changed in email")
 
     if is_null(row.get("payee_name")):
         reasons.append("payee_name is missing")
@@ -188,6 +218,12 @@ def deterministic_hold(row: dict[str, str], on_file: dict[str, str] | None) -> H
         pay_key = ""
     else:
         pay_key = payment_account_normalized(account, row.get("sort_code", NULL))
+
+    if pay_key and pay_key in shared_accounts:
+        reasons.append("account shared with another payee")
+    elif on_file and on_file.get("account_number_on_file_normalized") in shared_accounts:
+        # Payee's on-file account is shared even if payment key formatting differs slightly.
+        reasons.append("account shared with another payee")
 
     if on_file is None:
         reasons.append("payee not found on file")
@@ -211,16 +247,26 @@ def deterministic_hold(row: dict[str, str], on_file: dict[str, str] | None) -> H
             reasons.append("currency does not match account currency on file")
 
     if reasons:
+        # Preserve stable priority: bank-change and shared-account first when present.
         return HoldDecision(hold="yes", hold_reason="; ".join(reasons))
     return HoldDecision(hold="no", hold_reason=NULL)
 
 
-def build_user_prompt(row: dict[str, str], on_file: dict[str, str] | None) -> str:
+def build_user_prompt(
+    row: dict[str, str],
+    on_file: dict[str, str] | None,
+    shared_accounts: set[str],
+) -> str:
     account = chosen_payment_account(row)
     pay_key = (
         NULL
         if account == NULL
         else payment_account_normalized(account, row.get("sort_code", NULL)) or NULL
+    )
+    on_file_key = (on_file or {}).get("account_number_on_file_normalized", "")
+    shared = bool(
+        (pay_key and pay_key != NULL and pay_key in shared_accounts)
+        or (on_file_key and on_file_key in shared_accounts)
     )
     payload = {
         "payment": {
@@ -234,6 +280,8 @@ def build_user_prompt(row: dict[str, str], on_file: dict[str, str] | None) -> st
             "new_account_code": row.get("new_account_code"),
             "account_used_for_match": account,
             "payment_account_normalized": pay_key,
+            "bank_details_changed_in_email": not is_null(row.get("new_account_code")),
+            "account_shared_with_other_payees": shared,
         },
         "account_on_file": on_file if on_file is not None else NULL,
     }
@@ -352,17 +400,18 @@ def write_payments(path: Path, rows: list[dict[str, str]]) -> None:
 def decide_row(
     row: dict[str, str],
     on_file: dict[str, str] | None,
+    shared_accounts: set[str],
     *,
     api_key: str | None,
     model: str | None,
     use_openrouter: bool,
     rate_limit_wait: float,
 ) -> HoldDecision:
-    local = deterministic_hold(row, on_file)
+    local = deterministic_hold(row, on_file, shared_accounts)
     if not use_openrouter:
         return local
     assert api_key is not None and model is not None
-    prompt = build_user_prompt(row, on_file)
+    prompt = build_user_prompt(row, on_file, shared_accounts)
     try:
         decision = call_openrouter_with_rate_limit_retry(
             api_key, model, prompt, rate_limit_wait
@@ -420,7 +469,7 @@ def main() -> None:
     api_key = require_env("OPENROUTER_API_KEY") if use_openrouter else None
     model = require_env("OPENROUTER_MODEL") if use_openrouter else None
 
-    accounts = load_accounts_on_file(ACCOUNTS_XLSX)
+    accounts, shared_accounts = load_accounts_on_file(resolve_accounts_xlsx())
     payments = load_payments(PAYMENTS_CSV)
 
     if args.reset and CHECKPOINT_FILE.exists():
@@ -436,6 +485,7 @@ def main() -> None:
             decision = decide_row(
                 row,
                 on_file,
+                shared_accounts,
                 api_key=api_key,
                 model=model,
                 use_openrouter=use_openrouter,
@@ -469,12 +519,14 @@ def main() -> None:
     for n, (i, row) in enumerate(pending, 1):
         key = row_key(row, i)
         eid = row.get("email_id", "")
-        print(f"[{n}/{len(pending)}] {eid} {row.get('payee_name', '')}...", file=sys.stderr, flush=True)
+        if use_openrouter:
+            print(f"[{n}/{len(pending)}] {eid} {row.get('payee_name', '')}...", file=sys.stderr, flush=True)
         on_file = accounts.get((row.get("payee_name") or "").strip().upper())
         try:
             decision = decide_row(
                 row,
                 on_file,
+                shared_accounts,
                 api_key=api_key,
                 model=model,
                 use_openrouter=use_openrouter,
@@ -483,8 +535,9 @@ def main() -> None:
             row["hold"] = decision.hold
             row["hold_reason"] = decision.hold_reason
             completed.add(key)
-            save_checkpoint(completed)
-            write_payments(PAYMENTS_CSV, payments)
+            if use_openrouter:
+                save_checkpoint(completed)
+                write_payments(PAYMENTS_CSV, payments)
         except Exception as exc:  # noqa: BLE001
             failures.append(f"{eid}: {exc}")
             print(f"  failed: {exc}", file=sys.stderr)
@@ -492,9 +545,14 @@ def main() -> None:
         if use_openrouter and n < len(pending):
             time.sleep(args.delay)
 
+    write_payments(PAYMENTS_CSV, payments)
+    save_checkpoint(completed)
     yes = sum(1 for p in payments if p.get("hold") == "yes")
     no = sum(1 for p in payments if p.get("hold") == "no")
-    print(f"Finished. hold yes={yes}, no={no}, total={len(payments)} -> {PAYMENTS_CSV.name}")
+    print(
+        f"Finished. hold yes={yes}, no={no}, total={len(payments)}, "
+        f"shared accounts on file={len(shared_accounts)} -> {PAYMENTS_CSV.name}"
+    )
     if failures:
         print(f"Failures ({len(failures)}):")
         for msg in failures[:25]:
